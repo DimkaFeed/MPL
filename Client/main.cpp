@@ -3,7 +3,10 @@
 #include <iostream>
 #include <string>
 
+#include <Shared/WorldType.h>
 #include <Shared/Network/PacketType.h>
+
+#include <Engine/worlds/above/aboveWorld.h>
 
 #include "Player.h"
 
@@ -36,7 +39,7 @@ int main() {
 		std::cin >> name;
 		std::cout << std::endl;
 		packet.clear();
-		packet << PacketType::login << name;	
+		packet << PacketType::login << name;
 		status = socket.send(packet);
 		outStatus(status);
 
@@ -46,7 +49,7 @@ int main() {
 		outStatus(status);
 
 		packet >> packetType;
-		
+
 		if (packetType == PacketType::loginOk) {
 			std::cout << "LOGIN OK\n";
 			break;
@@ -59,37 +62,73 @@ int main() {
 
 	//////// WINDOW DATA ////////
 
-	sf::RenderWindow window(sf::VideoMode({800, 600}), L"Game");
+	sf::RenderWindow window(sf::VideoMode({ 800, 450 }), L"Game");
+	window.setVerticalSyncEnabled(true);
+	window.setFramerateLimit(50);
 
 	sf::Time accumulator;
 	sf::Time tick = sf::seconds(1.f / 50.f);
 	sf::Clock clock;
+
+	sf::RenderTexture renderTexture;
+	renderTexture.resize({1920, 1080});
+	sf::Sprite renderSprite(renderTexture.getTexture());
+
+	sf::View view;
+	view.setSize({ 1920, 1080 });
+	view.setCenter({ 960, 540 });
+
+	auto resizeRenderSprite = [&]() -> void {
+		sf::Vector2u windowSize = window.getSize();
+		float aspect = 1920.f / 1080.f;
+		float windowAspect = (float)windowSize.x / (float)windowSize.y;
+
+		sf::Vector2f viewSize = { 1, 1 };
+		sf::Vector2f viewPos = { 0,0 };
+
+		if (windowAspect > aspect) {
+			viewSize.x = aspect / windowAspect;
+			viewPos.x = (1.f - viewSize.x) / 2.f;
+		}
+		else {
+			viewSize.y = windowAspect / aspect;
+			viewPos.y = (1.f - viewSize.y) / 2.f;
+		}
+		view.setViewport({
+			{viewPos.x, viewPos.y},
+			{viewSize.x, viewSize.y}
+			});
+		window.setView(view);
+		};
+
+	resizeRenderSprite();
 
 	//////// GAME DATA ////////
 
 	sf::Font font("assets/font.ttf");
 
 	Player player(name, font);
+	renderTexture.setView(player.getView());
 
 	std::vector<std::unique_ptr<Player>> players;
+
+	AboveWorld world;
+
+	packet.clear();
+	packet << PacketType::requestSkin << name;
+	socket.send(packet);
 
 	while (window.isOpen()) {
 
 		//////// NETWORK WORK ////////
 
 		packet.clear();
-		if (socket.receive(packet) == sf::Socket::Status::Done) {
+		status = socket.receive(packet);
+		if (status == sf::Socket::Status::Done) {
 			packet >> packetType;
 
 			switch (packetType) {
-			case PacketType::receiveMessage: {
-				sf::String name, message;
-				packet >> name >> message;
-
-				std::cout << name << ": " << message << std::endl;
-				
-				break;
-			}
+			
 			case PacketType::PlayerList: {
 				players.clear();
 
@@ -110,14 +149,25 @@ int main() {
 					std::cout << "New Player: " << nameNP << "; " << posNP.x << " : " << posNP.y << std::endl;
 				}
 
-				std::cout << "Player count: " << players.size();
+				std::cout << "Player count: " << players.size() << std::endl;
 
+				break;
+			}
+			case PacketType::getWorld: {
+				std::cout << "Get world\n";
+				WorldType worldType;
+				packet >> worldType;
+				if(worldType == WorldType::above) world.GetWorld(packet);
+
+				world.outMap();
 				break;
 			}
 			case PacketType::NewPlayer: {
 				sf::String nameNP;
 				packet >> nameNP;
-				players.push_back(std::move(std::make_unique<Player>(nameNP, font)));
+				auto newPlayer = std::make_unique<Player>(nameNP, font);
+				newPlayer->requestSkin(socket);
+				players.push_back(std::move(newPlayer));
 				break;
 			}
 			case PacketType::PlayerMove: {
@@ -130,8 +180,30 @@ int main() {
 
 				break;
 			}
+			case PacketType::getSkin: {
+				sf::String skinName;
+				packet >> skinName;
+				std::cout << "get skin " << skinName << std::endl;
+
+				if (skinName == player.getName()) {
+					std::cout << "load my skin\n";
+					player.loadSkin(packet);
+				}
+				else {
+					getPlayerByName(players, skinName)->loadSkin(packet);
+					std::cout << "load other skin\n";
+				}
+				break;
+			}
 			}
 
+		}
+		else if (status == sf::Socket::Status::Disconnected) {
+			std::cerr << "disconnect\n";
+			return -1;
+		}
+		else if (status == sf::Socket::Status::Partial) {
+			std::cout << "packet partial\n";
 		}
 
 		//////// TICK WORK ////////
@@ -146,24 +218,32 @@ int main() {
 				packet.clear();
 				packet << PacketType::Move << player.getPosition().x << player.getPosition().y;
 				socket.send(packet);
+
+				std::cout << "PlayerPos: " << player.getPosition().x << " " << player.getPosition().y << std::endl;
 			}
 		}
 
 		//////// WINDOW WORK ////////
 		//std::cout << "WINDOW EVENT\n";
 		while (auto e = window.pollEvent()) {
-			if (e->is<sf::Event::Closed>()) {
-				window.close();
-			}
+			if (e->is<sf::Event::Closed>()) window.close();
+			else if (e->is<sf::Event::Resized>()) resizeRenderSprite();
+			
 		}
 
 		//std::cout << "WINDOW DRAW\n";
+		renderTexture.clear(sf::Color(155, 155, 255));
+
+		renderTexture.setView(player.getView());
+		world.Draw(renderTexture);
+		if(!players.empty()) for (auto& player : players) player->Draw(renderTexture);
+
+		player.Draw(renderTexture);
+		
+		renderTexture.display();
+		////////
 		window.clear();
-
-		if(!players.empty()) for (auto& player : players) player->Draw(window);
-
-		player.Draw(window);
-
+		window.draw(renderSprite);
 		window.display();
 	}
 }

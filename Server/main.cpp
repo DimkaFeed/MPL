@@ -7,6 +7,8 @@
 #include "PlayerData.h"
 #include <Shared/Network/PacketType.h>
 
+#include <Engine/worlds/above/aboveWorld.h>
+
 void sendAllPlayersMessages(std::vector<std::unique_ptr<PlayerData>>& players, sf::String sender, sf::Packet& packet) {
 	for (auto& player : players) {
 		if (player->getName() != sender) {
@@ -28,6 +30,10 @@ int main() {
 
 	std::vector<std::unique_ptr<sf::TcpSocket>> sockets;
 	std::vector<std::unique_ptr<PlayerData>> players;
+
+	AboveWorld world;
+	//world.GenerateIslands({ 100, 100 });
+	world.GenerateCircleWorld({ 100, 100 });
 
 	while (true) {
 		//std::cout << "waiting\n";
@@ -116,6 +122,8 @@ int main() {
 							}
 							socket->send(responsePacket);
 
+							world.SendWorld(socket.get());
+
 							auto newPlayer = std::make_unique<PlayerData>(name, std::move(sockets[i]));
 							players.push_back(std::move(newPlayer));
 
@@ -134,6 +142,7 @@ int main() {
 				}
 			}
 			else if (status == sf::Socket::Status::Disconnected) {
+				selector.remove(*sockets[i]);
 				sockets.erase(sockets.begin() + i);
 				std::cout << "Socket disconnect\n";
 				continue;
@@ -152,7 +161,9 @@ int main() {
 				status = player->socket->receive(packet);
 
 				if (status == sf::Socket::Status::Disconnected) {
+					selector.remove(*players[i]->socket);
 					player->connected = false;
+					continue;
 				}
 
 				PacketType packetType;;
@@ -177,6 +188,27 @@ int main() {
 					responsePacket.clear();
 					responsePacket << PacketType::PlayerMove << player->getName() << newPos.x << newPos.y;
 					sendAllPlayersMessages(players, player->getName(), responsePacket);
+
+					break;
+				}
+				case PacketType::requestSkin: {
+					responsePacket.clear();
+					
+					sf::String name;
+					packet >> name;
+					std::string filePath = "assets/skins/" + name.toAnsiString() + ".png";
+					
+					responsePacket << PacketType::getSkin << name;
+
+					sf::Image image;
+					if (image.loadFromFile(filePath)) {
+						responsePacket << false;
+						auto imageData = image.saveToMemory("png");
+						responsePacket << static_cast<std::uint32_t>(imageData->size());
+						responsePacket.append(imageData->data(), imageData->size());
+					}
+					else responsePacket << true;
+					player->socket->send(responsePacket);
 
 					break;
 				}

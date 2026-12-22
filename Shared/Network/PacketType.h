@@ -1,6 +1,7 @@
 #pragma once
 
 #include <SFML/Network.hpp>
+#include <iostream>
 
 enum class PacketType {
 	Connect, Disconnect, Exit,
@@ -9,6 +10,7 @@ enum class PacketType {
 
     NewPlayer, PlayerList,
     Move, PlayerMove,
+    getWorld, getSkin, requestSkin,
 
 	NameNo, NameOK,
 
@@ -16,11 +18,11 @@ enum class PacketType {
 	receiveMessage
 };
 
-sf::Packet& operator<<(sf::Packet& packet, PacketType type) {
+inline sf::Packet& operator<<(sf::Packet& packet, PacketType type) {
     return packet << static_cast<std::int32_t>(type);
 }
 
-sf::Packet& operator>>(sf::Packet& packet, PacketType& type) {
+inline sf::Packet& operator>>(sf::Packet& packet, PacketType& type) {
     std::int32_t value{};
 
     if (packet >> value) {
@@ -45,7 +47,7 @@ inline std::ostream& operator<<(std::ostream& os, const sf::String& str) {
     return os << std::string(utf8.begin(), utf8.end());
 }
 
-void outStatus(sf::Socket::Status status) {
+inline void outStatus(sf::Socket::Status status) {
     switch (status) {
     case sf::Socket::Status::Done: std::cout << "Status Done\n"; break;
     case sf::Socket::Status::NotReady: std::cout << "Status NotReady\n"; break;

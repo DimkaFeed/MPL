@@ -9,7 +9,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 # SFML PATH
-set(SFML_DIR "C:/libs/SFML/lib/cmake/SFML")
+set(SFML_DIR "C:/libs/SFML-3.1.0/lib/cmake/SFML")
 
 # INCLUDE PATHS
 include_directories("C:/libs/include")
