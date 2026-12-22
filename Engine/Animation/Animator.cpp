@@ -11,6 +11,15 @@ void Animator::init(const std::string& filePath, sf::Vector2u frameSize)
 		{ static_cast<int>(frameSize.x), static_cast<int>(frameSize.y) }
 	);
 }
+void Animator::init(const sf::Texture& texture, sf::Vector2u frameSize){
+	this->frameSize = frameSize;
+	AnimationTextures = texture;
+
+	frameRect = sf::IntRect(
+		{ 0, 0 },
+		{ static_cast<int>(frameSize.x), static_cast<int>(frameSize.y) }
+	);
+}
 
 void Animator::AddAnimation(
 	const std::string& name,

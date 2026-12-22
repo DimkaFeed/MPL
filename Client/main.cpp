@@ -18,6 +18,16 @@ Player* getPlayerByName(std::vector<std::unique_ptr<Player>>& players, const sf:
 	return nullptr;
 }
 
+void LoadAllSkins(std::vector<std::unique_ptr<Player>>& players, sf::TcpSocket* socket) {
+	for (auto& player : players) {
+		if (!player->skinIsLoaded()) {
+			sf::Packet packet;
+			packet << PacketType::requestSkin << player->getName();
+			socket->send(packet);
+		}
+	}
+}
+
 int main() {
 	std::cout << "Try connect\n";
 
@@ -62,6 +72,8 @@ int main() {
 
 	//////// WINDOW DATA ////////
 
+	const sf::Vector2u gameSize(426, 240);
+
 	sf::RenderWindow window(sf::VideoMode({ 800, 450 }), L"Game");
 	window.setVerticalSyncEnabled(true);
 	window.setFramerateLimit(50);
@@ -71,16 +83,16 @@ int main() {
 	sf::Clock clock;
 
 	sf::RenderTexture renderTexture;
-	renderTexture.resize({1920, 1080});
+	renderTexture.resize(gameSize);
 	sf::Sprite renderSprite(renderTexture.getTexture());
 
 	sf::View view;
-	view.setSize({ 1920, 1080 });
-	view.setCenter({ 960, 540 });
+	view.setSize((sf::Vector2f)gameSize);
+	view.setCenter({ (float)gameSize.x / 2, (float)gameSize.y /2 });
 
 	auto resizeRenderSprite = [&]() -> void {
 		sf::Vector2u windowSize = window.getSize();
-		float aspect = 1920.f / 1080.f;
+		float aspect = (float)gameSize.x / (float)gameSize.y;
 		float windowAspect = (float)windowSize.x / (float)windowSize.y;
 
 		sf::Vector2f viewSize = { 1, 1 };
@@ -106,9 +118,11 @@ int main() {
 	//////// GAME DATA ////////
 
 	sf::Font font("assets/font.ttf");
+	font.setSmooth(false);
 
 	Player player(name, font);
 	renderTexture.setView(player.getView());
+	player.Move();
 
 	std::vector<std::unique_ptr<Player>> players;
 
@@ -147,6 +161,8 @@ int main() {
 					players.push_back(std::move(newPlayer));
 
 					std::cout << "New Player: " << nameNP << "; " << posNP.x << " : " << posNP.y << std::endl;
+				
+					LoadAllSkins(players, &socket);
 				}
 
 				std::cout << "Player count: " << players.size() << std::endl;
@@ -190,8 +206,9 @@ int main() {
 					player.loadSkin(packet);
 				}
 				else {
-					getPlayerByName(players, skinName)->loadSkin(packet);
 					std::cout << "load other skin\n";
+					auto playerSkin = getPlayerByName(players, skinName);
+					playerSkin->loadSkin(packet);
 				}
 				break;
 			}
@@ -219,7 +236,7 @@ int main() {
 				packet << PacketType::Move << player.getPosition().x << player.getPosition().y;
 				socket.send(packet);
 
-				std::cout << "PlayerPos: " << player.getPosition().x << " " << player.getPosition().y << std::endl;
+				//std::cout << "PlayerPos: " << player.getPosition().x << " " << player.getPosition().y << std::endl;
 			}
 		}
 
@@ -236,8 +253,10 @@ int main() {
 
 		renderTexture.setView(player.getView());
 		world.Draw(renderTexture);
-		if(!players.empty()) for (auto& player : players) player->Draw(renderTexture);
-
+		if (!players.empty()) for (auto& player : players) {
+			player->Draw(renderTexture);
+			player->UpdateAnimation();
+		}
 		player.Draw(renderTexture);
 		
 		renderTexture.display();

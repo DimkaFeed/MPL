@@ -21,6 +21,7 @@ public:
 	}
 
 	void init(const std::string& filePath, sf::Vector2u frameSize);
+	void init(const sf::Texture& texture, sf::Vector2u frameSize);
 	void AddAnimation(const std::string& name, int numAnim, int frames, sf::Time delay);
 
 	void StartAnimation(const std::string& name);
