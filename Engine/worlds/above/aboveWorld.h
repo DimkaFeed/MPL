@@ -8,6 +8,9 @@
 
 #include <Engine/Tilemap/TileMap.h>
 
+#include <Engine/Noise/PerlinNoise.h>
+#include <Engine/Random.h>
+
 #include <Shared/Network/PacketType.h>
 #include <Shared/WorldType.h>
 #include <Shared/TileType.h>
@@ -31,6 +34,7 @@ public:
 	AboveWorld();
 
 	void GenerateCircleWorld(sf::Vector2u size);
+	void GeneratePerlinWorld(sf::Vector2u size);
 
 	void SendWorld(sf::TcpSocket* socket) override;
 	void GetWorld(sf::Packet& packet) override;

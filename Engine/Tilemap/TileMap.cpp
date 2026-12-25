@@ -217,6 +217,14 @@ TileGrid::GridTile TileGrid::GetTile(sf::Vector2i position, unsigned int layoutN
 	return layouts[layoutNum].tiles[index];
 }
 
+void TileGrid::SetTilesRect(const TilePalette& palette){
+	for (auto& layout : layouts) {
+		for (auto& t : layout.tiles) {
+			t.rect = palette.GetRectByName(t.name);
+		}
+	}
+}
+
 void TileGrid::SetTilesRect(const TilePalette& palette, const std::string& name)
 {
 	for (auto& layout : layouts) {

@@ -1,7 +1,12 @@
 #pragma once
 
 enum class TileType {
-	Empty, Grass
+	Empty, 
+    Ocean,
+    Water, 
+    Sand, 
+    Grass,
+    Mountain
 };
 
 inline sf::Packet& operator<<(sf::Packet& packet, TileType type) {

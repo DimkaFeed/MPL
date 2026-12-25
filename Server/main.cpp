@@ -33,7 +33,8 @@ int main() {
 
 	AboveWorld world;
 	//world.GenerateIslands({ 100, 100 });
-	world.GenerateCircleWorld({ 100, 100 });
+	//world.GenerateCircleWorld({ 100, 100 });
+	world.GeneratePerlinWorld({ 250, 250 });
 
 	while (true) {
 		//std::cout << "waiting\n";

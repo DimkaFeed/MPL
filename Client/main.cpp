@@ -178,7 +178,7 @@ int main() {
 				ping = pingClock.restart();
 				pingReceive = true;
 				
-				std::cout << "ping: " << ping.asMilliseconds() << std::endl;
+				//std::cout << "ping: " << ping.asMilliseconds() << std::endl;
 
 				pingText.setString(std::to_string(ping.asMilliseconds()));
 

@@ -6,7 +6,11 @@ AboveWorld::AboveWorld() : palette("assets/tilemap.png") {
 	else {
 		tileGrid.NewLayout("world");
 		tileGrid.SetLayout("world");
-		palette.AddTile(Tile("Grass", { 16, 16 }, 8, { 0,0 }, { 16, 0}));
+		palette.AddTile(Tile("Ocean", { 16, 16 }, 8, { 0,0 }, { 16, 0 }));
+		palette.AddTile(Tile("Water", { 16, 16 }, 8, { 0,16 }, { 16, 0 }));
+		palette.AddTile(Tile("Sand", { 16, 16 }, 8, { 0,32 }, { 16, 0 }));
+		palette.AddTile(Tile("Grass", { 16, 16 }, 8, { 0,48 }, { 16, 0 }));
+		palette.AddTile(Tile("Mountain", { 16, 16 }, 8, { 0,64 }, { 16, 0 }));
 	}
 }
 
@@ -30,6 +34,30 @@ void AboveWorld::GenerateCircleWorld(sf::Vector2u size){
 	outMap();
 }
 
+void AboveWorld::GeneratePerlinWorld(sf::Vector2u size) {
+	std::cout << "Generate perlin world\n";
+	worldSize = size;
+	tiles.assign(size.x * size.y, TileType::Empty);
+
+	float scale = .02f;
+
+	PerlinNoise noise(MyRandom(0, 2147483647));
+	for (int y = 0; y < size.y; y++) {
+		for (int x = 0; x < size.x; x++) {
+			int ipos = x + y * size.x;
+			float height = noise.GetNoise(x*scale, y*scale);
+			
+			if (height < -.2f)  tiles[ipos] = TileType::Ocean;
+			else if (height < 0)  tiles[ipos] = TileType::Water;
+			else if (height < .15f)  tiles[ipos] = TileType::Sand;
+			else if (height < .6f)  tiles[ipos] = TileType::Grass;
+			else tiles[ipos] = TileType::Mountain;
+		}
+	}
+
+	outMap();
+}
+
 void AboveWorld::SendWorld(sf::TcpSocket* socket){
 	std::cout << "Pack world\n";
 	sf::Packet packet;
@@ -44,6 +72,7 @@ void AboveWorld::SendWorld(sf::TcpSocket* socket){
 
 void AboveWorld::GetWorld(sf::Packet& packet){
 	packet >> worldSize.x >> worldSize.y;
+	tiles.clear();
 
 	for (int i = 0; i < worldSize.x * worldSize.y; i++) {
 		TileType tt;
@@ -67,19 +96,38 @@ void AboveWorld::GenerateTexture(){
 	mapTexture.clear(sf::Color::Transparent);
 
 	tileGrid.Clear();
+	std::cout << std::endl;
 
 	for (int y = 0; y < worldSize.y; y++) {
 		for (int x = 0; x < worldSize.x; x++) {
-			if (tiles[x + y * worldSize.x] == TileType::Grass) {
-				/*tile->setTextureRect({ {0, 0},{16, 16} });
-				tile->setPosition({ (float)x * 16, (float)y * 16 });
-				mapTexture.draw(*tile);*/
-				tileGrid.SetTile({ x,y }, "Grass");
+			TileType tt = tiles[x + y * worldSize.x];
+			switch (tt) {
+			case TileType::Ocean: 
+				tileGrid.SetTile({ x,y }, "Ocean"); 
+				std::cout << "O";
+				break;
+			case TileType::Water: 
+				tileGrid.SetTile({ x,y }, "Water"); 
+				std::cout << "W";
+				break;
+			case TileType::Sand: 
+				tileGrid.SetTile({ x,y }, "Sand"); 
+				std::cout << "S";
+				break;
+			case TileType::Grass: 
+				tileGrid.SetTile({ x,y }, "Grass"); 
+				std::cout << "G";
+				break;
+			case TileType::Mountain: 
+				tileGrid.SetTile({ x,y }, "Mountain"); 
+				std::cout << "M";
+				break;
 			}
 		}
+		std::cout << std::endl;
 	}
 
-	tileGrid.SetTilesRect(palette, "Grass");
+	tileGrid.SetTilesRect(palette);
 	tileGrid.DrawOnTexture(mapTexture, palette);
 	mapTexture.display();
 	

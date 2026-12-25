@@ -84,6 +84,7 @@ public:
 	GridTile GetTile(sf::Vector2i position) const;
 	GridTile GetTile(sf::Vector2i position, unsigned int layoutNum) const;
 
+	void SetTilesRect(const TilePalette& palette);
 	void SetTilesRect(const TilePalette& palette, const std::string& name);
 	void SetTilesRect(const TilePalette& palette, const std::string& name, int variant);
 
