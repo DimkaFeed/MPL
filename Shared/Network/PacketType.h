@@ -8,6 +8,8 @@ enum class PacketType {
 
 	login, loginOk, loginNo,
 
+    ping, pong,
+
     NewPlayer, PlayerList,
     Move, PlayerMove,
     getWorld, getSkin, requestSkin,

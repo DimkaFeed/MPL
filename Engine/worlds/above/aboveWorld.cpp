@@ -1,8 +1,13 @@
 #include "aboveWorld.h"
 
-AboveWorld::AboveWorld() {
+AboveWorld::AboveWorld() : palette("assets/tilemap.png") {
 	if (!tilemapTexture.loadFromFile("assets/tilemap.png"))
 		std::cout << "error load tilemap texture\n";
+	else {
+		tileGrid.NewLayout("world");
+		tileGrid.SetLayout("world");
+		palette.AddTile(Tile("Grass", { 16, 16 }, 8, { 0,0 }, { 16, 0}));
+	}
 }
 
 void AboveWorld::GenerateCircleWorld(sf::Vector2u size){
@@ -55,19 +60,27 @@ void AboveWorld::GenerateTexture(){
 
 	tile.emplace(tilemapTexture);
 
+	tileGrid.ResizeGrid(worldSize);
+	tileGrid.ResizeCell({ 16,16 });
+
 	mapTexture.resize({ worldSize.x * 16, worldSize.y * 16 });
 	mapTexture.clear(sf::Color::Transparent);
+
+	tileGrid.Clear();
 
 	for (int y = 0; y < worldSize.y; y++) {
 		for (int x = 0; x < worldSize.x; x++) {
 			if (tiles[x + y * worldSize.x] == TileType::Grass) {
-				tile->setTextureRect({ {0, 0},{16, 16} });
+				/*tile->setTextureRect({ {0, 0},{16, 16} });
 				tile->setPosition({ (float)x * 16, (float)y * 16 });
-				mapTexture.draw(*tile);
+				mapTexture.draw(*tile);*/
+				tileGrid.SetTile({ x,y }, "Grass");
 			}
 		}
 	}
 
+	tileGrid.SetTilesRect(palette, "Grass");
+	tileGrid.DrawOnTexture(mapTexture, palette);
 	mapTexture.display();
 	
 	mapSprite.emplace(mapTexture.getTexture());

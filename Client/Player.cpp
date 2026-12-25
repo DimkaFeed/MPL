@@ -1,10 +1,11 @@
 #include "Player.h"
 
 Player::Player(const sf::String& n, sf::Font& font) : name(n), nameText(font) {
-	nameText.setCharacterSize(14);
+	nameText.setCharacterSize(8);
+	nameText.setLetterSpacing(2);
 	nameText.setString(name);
 	nameText.setFillColor(sf::Color::Magenta);
-	nameText.setOrigin({nameText.getLocalBounds().size.x / 2, 38});
+	nameText.setOrigin({nameText.getLocalBounds().size.x / 2, 32});
 
 	playerView.setSize({ 426, 240 });
 

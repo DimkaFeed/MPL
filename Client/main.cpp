@@ -1,6 +1,7 @@
 #include <SFML/Network.hpp>
 #include <SFML/Graphics.hpp>
 #include <iostream>
+#include <fstream>
 #include <string>
 
 #include <Shared/WorldType.h>
@@ -29,10 +30,26 @@ void LoadAllSkins(std::vector<std::unique_ptr<Player>>& players, sf::TcpSocket* 
 }
 
 int main() {
-	std::cout << "Try connect\n";
+	std::string serverIP = "127.0.0.1";
+	std::string portSTR = "6767";
+	unsigned short port = 6767;
+
+
+	std::ifstream file("assets/servers.cfg");
+	if (file.is_open()) {
+		std::getline(file, serverIP);
+		std::getline(file, portSTR);
+	}
+	else {
+		std::cerr << "no found server file\n";
+	}
+	port = static_cast<unsigned short>(std::stoul(portSTR));
+
+	std::cout << "Try connect " << serverIP << ":" << portSTR << std::endl;
+	sf::IpAddress ipAddress = sf::IpAddress::resolve(serverIP).value();
 
 	sf::TcpSocket socket;
-	sf::Socket::Status status = socket.connect({ 127,0,0,1 }, 6767);
+	sf::Socket::Status status = socket.connect(ipAddress, port);
 	sf::Packet packet;
 	PacketType packetType;
 
@@ -117,8 +134,23 @@ int main() {
 
 	//////// GAME DATA ////////
 
+	sf::View interfaceView;
+	interfaceView.setSize((sf::Vector2f)gameSize);
+	interfaceView.setCenter({ (float)gameSize.x / 2, (float)gameSize.y / 2 });
+
 	sf::Font font("assets/font.ttf");
 	font.setSmooth(false);
+
+	sf::Text pingText(font);
+	pingText.setCharacterSize(8);
+	pingText.setFillColor(sf::Color::Green);
+	pingText.setString("0");
+	sf::Clock pingClock;
+	sf::Clock pingAccumulatorClock;
+	sf::Time accumulatorPing;
+	sf::Time ping;
+	
+	bool pingReceive = true;
 
 	Player player(name, font);
 	renderTexture.setView(player.getView());
@@ -142,7 +174,17 @@ int main() {
 			packet >> packetType;
 
 			switch (packetType) {
-			
+			case PacketType::pong: {
+				ping = pingClock.restart();
+				pingReceive = true;
+				
+				std::cout << "ping: " << ping.asMilliseconds() << std::endl;
+
+				pingText.setString(std::to_string(ping.asMilliseconds()));
+
+				break;
+			}
+
 			case PacketType::PlayerList: {
 				players.clear();
 
@@ -240,6 +282,18 @@ int main() {
 			}
 		}
 
+		accumulatorPing += pingClock.restart();
+		if (accumulatorPing >= sf::seconds(1)) {
+			if (pingReceive) {
+				pingClock.reset();
+				packet.clear();
+				packet << PacketType::ping;
+				socket.send(packet);
+				pingReceive = false;
+			}
+			accumulatorPing -= sf::seconds(1);
+		}
+
 		//////// WINDOW WORK ////////
 		//std::cout << "WINDOW EVENT\n";
 		while (auto e = window.pollEvent()) {
@@ -258,7 +312,10 @@ int main() {
 			player->UpdateAnimation();
 		}
 		player.Draw(renderTexture);
-		
+
+		renderTexture.setView(interfaceView);
+		renderTexture.draw(pingText);
+
 		renderTexture.display();
 		////////
 		window.clear();

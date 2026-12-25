@@ -24,6 +24,8 @@ private:
 
 	std::vector<TileType> tiles;
 	
+	TileGrid tileGrid;
+	TilePalette palette;
 
 public:
 	AboveWorld();

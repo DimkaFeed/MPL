@@ -170,7 +170,13 @@ int main() {
 				packet >> packetType;
 
 				switch (packetType) {
+				case PacketType::ping: {
+					responsePacket.clear();
+					responsePacket << PacketType::pong;
+					player->socket->send(responsePacket);
 
+					break;
+				}
 				case PacketType::ChatMessage: {
 					sf::String message;
 					packet >> message;
