@@ -11,7 +11,7 @@ add_library(Engine STATIC
     Animation/Animator.cpp
     Noise/PerlinNoise.cpp 
     TextureLib.cpp
-)
+ "RenderQueue.h" "RenderQueue.cpp")
 
 target_include_directories(Engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/..

@@ -9,6 +9,8 @@
 
 #include <Engine/worlds/above/aboveWorld.h>
 
+#include <Engine/RenderQueue.h>
+
 #include "Player.h"
 
 Player* getPlayerByName(std::vector<std::unique_ptr<Player>>& players, const sf::String& name) {
@@ -160,6 +162,8 @@ int main() {
 
 	AboveWorld world;
 
+	RenderQueue renderEque;
+
 	packet.clear();
 	packet << PacketType::requestSkin << name;
 	socket.send(packet);
@@ -217,7 +221,10 @@ int main() {
 				packet >> worldType;
 				if(worldType == WorldType::above) world.GetWorld(packet);
 
-				world.outMap();
+				renderEque.Add(world.getSprites());
+				renderEque.Sort();
+
+				//world.outMap();
 				break;
 			}
 			case PacketType::NewPlayer: {
@@ -234,8 +241,10 @@ int main() {
 				packet >> pName >> pNewPos.x >> pNewPos.y;
 
 				Player* otherPlayer = getPlayerByName(players, pName);
-				if (otherPlayer) otherPlayer->setPosition(pNewPos);
-
+				if (otherPlayer) {
+					otherPlayer->setPosition(pNewPos);
+					renderEque.Sort(*otherPlayer->GetSprite());
+				}
 				break;
 			}
 			case PacketType::getSkin: {
@@ -246,12 +255,15 @@ int main() {
 				if (skinName == player.getName()) {
 					std::cout << "load my skin\n";
 					player.loadSkin(packet);
+					renderEque.Add(*player.GetSprite());
 				}
 				else {
 					std::cout << "load other skin\n";
 					auto playerSkin = getPlayerByName(players, skinName);
 					playerSkin->loadSkin(packet);
+					renderEque.Add(*playerSkin->GetSprite());
 				}
+				renderEque.Sort();
 				break;
 			}
 			}
@@ -277,6 +289,8 @@ int main() {
 				packet.clear();
 				packet << PacketType::Move << player.getPosition().x << player.getPosition().y;
 				socket.send(packet);
+
+				renderEque.Sort(*player.GetSprite());
 
 				//std::cout << "PlayerPos: " << player.getPosition().x << " " << player.getPosition().y << std::endl;
 			}
@@ -307,11 +321,13 @@ int main() {
 
 		renderTexture.setView(player.getView());
 		world.Draw(renderTexture);
-		if (!players.empty()) for (auto& player : players) {
+		/*if (!players.empty()) for (auto& player : players) {
 			player->Draw(renderTexture);
 			player->UpdateAnimation();
 		}
-		player.Draw(renderTexture);
+		player.Draw(renderTexture);*/
+
+		renderEque.Draw(renderTexture);
 
 		renderTexture.setView(interfaceView);
 		renderTexture.draw(pingText);

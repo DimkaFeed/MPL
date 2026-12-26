@@ -44,6 +44,7 @@ public:
 	void UpdateAnimation();
 
 	void Draw(sf::RenderTarget& window);
+	sf::Sprite* GetSprite() { return shape ? &*shape : nullptr; }
 
 	const sf::String& getName() { return name; }
 	sf::View& getView() { return playerView; }

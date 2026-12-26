@@ -61,5 +61,7 @@ public:
 
 	const sf::Vector2f getPosition() const { return mapSprite->getPosition(); }
 
+	std::vector<sf::Sprite*> getSprites();
+
 	void outMap();
 };

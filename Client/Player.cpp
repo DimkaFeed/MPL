@@ -58,7 +58,7 @@ void Player::loadSkin(sf::Packet& packet){
 	animator.init(skin, {32, 32});
 	shape.emplace(animator.GetTexture());
 
-	shape->setOrigin({ 16, 16 });
+	shape->setOrigin({ 16, 32 });
 
 	std::cout << "Skin size: " << skin.getSize().x << " " << skin.getSize().y << std::endl;
 	std::cout << "Animator texture size: " 
@@ -131,6 +131,9 @@ void Player::UpdateAnimation() {
 		case Direction::bottom: animator.StartAnimation("WorthBottom"); break;
 		case Direction::left:   animator.StartAnimation("WorthLeft"); break;
 		}
+	}
+	if (shape) {
+		animator.PlayAnimation(*shape);
 	}
 }
 

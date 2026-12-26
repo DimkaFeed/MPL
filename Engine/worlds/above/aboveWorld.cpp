@@ -198,13 +198,16 @@ void AboveWorld::GenerateTexture(){
 void AboveWorld::Draw(sf::RenderTarget& window){
 	if (mapSprite) window.draw(*mapSprite);
 	else std::cout << "error draw map\n";
+}
 
-	for (auto& obj : objects) {
-		if (!obj.sprite) std::cerr << "obj sprite is null\n";
-		else {
-			window.draw(*obj.sprite);
+std::vector<sf::Sprite*> AboveWorld::getSprites(){
+	std::vector<sf::Sprite*> sprites;
+	for (auto& object : objects) {
+		if (object.sprite.has_value()) {
+			sprites.push_back(&*object.sprite);
 		}
 	}
+	return sprites;
 }
 
 void AboveWorld::outMap() {
