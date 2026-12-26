@@ -1,6 +1,6 @@
 #include "aboveWorld.h"
 
-AboveWorld::AboveWorld() : palette("assets/tilemap.png") {
+AboveWorld::AboveWorld() : palette("assets/tilemap.png"), ObjectsPalette("assets/tilemap.png") {
 	if (!tilemapTexture.loadFromFile("assets/tilemap.png"))
 		std::cout << "error load tilemap texture\n";
 	else {
@@ -11,6 +11,10 @@ AboveWorld::AboveWorld() : palette("assets/tilemap.png") {
 		palette.AddTile(Tile("Sand", { 16, 16 }, 8, { 0,32 }, { 16, 0 }));
 		palette.AddTile(Tile("Grass", { 16, 16 }, 8, { 0,48 }, { 16, 0 }));
 		palette.AddTile(Tile("Mountain", { 16, 16 }, 8, { 0,64 }, { 16, 0 }));
+	}
+
+	if (ObjectsPalette.isLoaded()) {
+		ObjectsPalette.AddTexture(Texture("Tree", { 32, 48 }, 2, { 128, 0 }, {32, 0}));
 	}
 }
 
@@ -50,12 +54,27 @@ void AboveWorld::GeneratePerlinWorld(sf::Vector2u size) {
 			if (height < -.2f)  tiles[ipos] = TileType::Ocean;
 			else if (height < 0)  tiles[ipos] = TileType::Water;
 			else if (height < .15f)  tiles[ipos] = TileType::Sand;
-			else if (height < .6f)  tiles[ipos] = TileType::Grass;
+			else if (height < .6f) { tiles[ipos] = TileType::Grass; GrassCount++; }
 			else tiles[ipos] = TileType::Mountain;
 		}
 	}
+	GenerateObjects();
+}
 
-	outMap();
+void AboveWorld::GenerateObjects(){
+	int treesCount = GrassCount / 50 + MyRandom(-10, 10);
+
+	for (int i = 0; i < treesCount; i++) {
+		unsigned int iPos = 0;
+		while (true) {
+			iPos = MyRandom(0, tiles.size());
+			if (
+				tiles[iPos] == TileType::Grass) {
+				break;
+			}
+		}
+		objects.push_back(Object(ObjectType::Tree, iPos));
+	}
 }
 
 void AboveWorld::SendWorld(sf::TcpSocket* socket){
@@ -64,6 +83,10 @@ void AboveWorld::SendWorld(sf::TcpSocket* socket){
 	packet << PacketType::getWorld << WorldType::above << worldSize.x << worldSize.y;
 	for (auto tile : tiles) {
 		packet << tile;
+	}
+	packet << objects.size();
+	for (auto obj : objects) {
+		packet << obj.type << obj.position;
 	}
 
 	std::cout << "Send world\n";
@@ -81,13 +104,37 @@ void AboveWorld::GetWorld(sf::Packet& packet){
 	}
 	std::cout << "load world: " << worldSize.x << " : " << worldSize.y << "; " << tiles.size() << std::endl;
 
+	size_t objectsCount = 0;
+	packet >> objectsCount;
+	std::cout << "load objects " << objectsCount << std::endl;
+	for (size_t i = 0; i < objectsCount; i++) {
+		Object obj;
+		packet >> obj.type >> obj.position;
+		
+		std::cout << "new object: " << static_cast<int>(obj.type) << " " << obj.position << std::endl;
+
+		switch (obj.type) {
+		case ObjectType::Tree: 
+			std::cout << "new tree\n";
+			ObjectsPalette.GetTexture("Tree", obj.sprite);
+			if (obj.sprite) obj.sprite->setOrigin({ 16,32 });
+			else std::cerr << "sprite is null\n";
+			break;
+		}
+		sf::Vector2i pos;
+		pos.x = obj.position % worldSize.x;
+		pos.y = obj.position / worldSize.x;
+
+		obj.sprite->setPosition({ (float)pos.x * 16, (float)pos.y * 16 });
+
+		objects.push_back(obj);
+	}
+
 	GenerateTexture();
 }
 
 void AboveWorld::GenerateTexture(){
 	std::cout << "Generating texture world\n";
-
-	tile.emplace(tilemapTexture);
 
 	tileGrid.ResizeGrid(worldSize);
 	tileGrid.ResizeCell({ 16,16 });
@@ -133,18 +180,31 @@ void AboveWorld::GenerateTexture(){
 	
 	mapSprite.emplace(mapTexture.getTexture());
 
-	mapSprite->setOrigin({mapSprite->getLocalBounds().size.x / 2, mapSprite->getLocalBounds().size.y / 2});
+	sf::Vector2f offset({ mapSprite->getLocalBounds().size.x / 2, mapSprite->getLocalBounds().size.y / 2 });
+	mapSprite->setOrigin(offset);
 	mapSprite->setPosition({0,0});
+
+	for (auto& obj : objects) {
+		obj.sprite->move(-offset);
+	}
 
 	std::cout << "map origin: " << mapSprite->getOrigin().x << " " << mapSprite->getOrigin().y <<
 		std::endl << "map position: " << mapSprite->getPosition().x << " " << mapSprite->getPosition().y << std::endl;
 
 	std::cout << "Sprite created: " << mapSprite.has_value() << std::endl;
+
 }
 
 void AboveWorld::Draw(sf::RenderTarget& window){
 	if (mapSprite) window.draw(*mapSprite);
 	else std::cout << "error draw map\n";
+
+	for (auto& obj : objects) {
+		if (!obj.sprite) std::cerr << "obj sprite is null\n";
+		else {
+			window.draw(*obj.sprite);
+		}
+	}
 }
 
 void AboveWorld::outMap() {

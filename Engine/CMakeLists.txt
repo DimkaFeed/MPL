@@ -9,7 +9,9 @@ add_library(Engine STATIC
 
     worlds/above/aboveWorld.cpp
     Animation/Animator.cpp
-    Noise/PerlinNoise.cpp)
+    Noise/PerlinNoise.cpp 
+    TextureLib.cpp
+)
 
 target_include_directories(Engine PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/..
